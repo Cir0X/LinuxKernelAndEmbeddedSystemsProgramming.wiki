@@ -1,6 +1,4 @@
-# Device
-
-## Device Driver Model (DDM)
+# Device Driver Model (DDM)
 
 Das DDM definiert eine einheitliche Sicht auf die Komponenten der I/O Architektur:
 * Busse
@@ -37,13 +35,13 @@ struct kobject {
 }
 ```
 
-### Weitere Begrifflichkeiten
+## Weitere Begrifflichkeiten
 
 * **kset**: Menge von kobjects
 * **subsystem**: Verkette kset Gruppen
 * **kobj_type**: Repräsentation des Typ des Kernel Objekts
 
-### sysfs
+## sysfs
 
 **sysfs** ist ein virtuelles Dateisystem welches die Hardware Resourcen auf */sys* hierarschich in abbildet und so dem User Space eine Schnittstelle bietet.  
 Ein *kobject*, *kset*, oder *subsystem* ist im *sysfs* nur sichtbar wenn es beim Kernel registriert wurde.  
@@ -72,7 +70,7 @@ $ ls -l /sys/bus/pci/drivers/serial/
 		
 		
 
-### Device Driver
+## Device Driver
 
 * Block Device Driver: Ermöglichen wahlfreien Zugriff auf die Daten
 * Character Device Driver: Ermöglicht nur einen sequentiellen Datenzugriff
@@ -83,7 +81,7 @@ Device Driver wurden vor Kernel Version 2.6 auf die die Major Number und die Min
 
 Ab Kernel 2.6 wird 
 
-### Character Device 
+## Character Device 
 
 
 ```c
@@ -99,7 +97,7 @@ struct cdev {
 };
 ```
 
-### Zugriff Device Driver
+## Zugriff Device Driver
 
 Auf Device Driver wird aus dem Userspace über Dateien von `/dev` zugegriffen
 
@@ -139,7 +137,7 @@ device_struct = device_create(class_struct, NULL, device_number, KMM_DEVICE_NAME
 
 
 
-### Structures
+## Structures
 
 * dev_t
 * cdev
