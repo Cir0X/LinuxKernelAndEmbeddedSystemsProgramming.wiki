@@ -92,6 +92,13 @@ Die Werte die die Major Number annehmen kann, bewegen sich in den Räumen:
 * 240-254
 
 
+```bash
+$ ls -l /dev | grep kmm
+
+crw-------  1 root    root    250,   0 Sep 24 15:36 kmm
+```
+
+
 ```
 device_number = 262144000
 major = 250
