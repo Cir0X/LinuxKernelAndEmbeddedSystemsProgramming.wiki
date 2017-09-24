@@ -84,7 +84,20 @@ Das `struct` *dev_t* (<linux/types.h>) teilt die 32 bit in die Bereiche
 * Major Number (12 bit)
 * Minor Number (20 bit)
 auf.  
-Mit der Funktion *alloc_chrdev_region()* kann die Major Number dynamisch vom Kernel zugewiesen werde.  
+Mit der Funktion
+
+
+```c
+// definition: <fs/char_dev.c>
+// prototype:  <linux/fs.h>
+
+int alloc_chrdev_region (	dev_t *  	dev,
+	                        unsigned  	baseminor,
+ 	                        unsigned  	count,
+ 	                        const char *  	name);
+```
+
+kann die Major Number dynamisch vom Kernel zugewiesen werde.  
 Es ist auch möglich diese statisch zu definieren, allerdings kann es dann zu Kollisionen kommen wenn diese Nummer schon von einem anderen Device verwendet wird.  
 Die Werte die die Major Number annehmen kann, bewegen sich in den Räumen:
 * 60-63
