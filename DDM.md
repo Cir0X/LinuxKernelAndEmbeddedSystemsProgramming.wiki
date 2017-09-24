@@ -79,9 +79,30 @@ Device Driver wurden vor Kernel Version 2.6 auf die die Major Number und die Min
 * Major Number (8 Bit)
 * Minor Number (8 Bit)
 
-Ab Kernel 2.6 wird 
+Ab Kernel 2.6 wird dieses Paar auf die 32 bit Device Number abgebildet.  
+Das `struct` *dev_t* (<linux/types.h>) teilt die 32 bit in die Bereiche
+* Major Number (12 bit)
+* Minor Number (20 bit)
+auf.  
+Mit der Funktion *alloc_chrdev_region()* kann die Major Number dynamisch vom Kernel zugewiesen werde.  
+Es ist auch möglich diese statisch zu definieren, allerdings kann es dann zu Kollisionen kommen wenn diese Nummer schon von einem anderen Device verwendet wird.  
+Die Werte die die Major Number annehmen kann, bewegen sich in den Räumen:
+* 60-63
+* 120-127
+* 240-254
+
+
+```
+device_number = 262144000
+major = 250
+minor = 0
+```
 
 ## Character Device 
+
+Ein Character Device wird durch das `struct` *cdev* beschrieben.  
+
+Im Kernel wird mit der Funktion *cdev_alloc()* Speicherplatz reserviert und mit *cdev_del()* wird dieser Speicher dann wieder freigegeben.
 
 
 ```c
@@ -97,9 +118,12 @@ struct cdev {
 };
 ```
 
+
 ## Zugriff Device Driver
 
-Auf Device Driver wird aus dem Userspace über Dateien von `/dev` zugegriffen
+Auf Device Driver wird aus dem Userspace über Dateien von `/dev` zugegriffen  
+Aus User Space sicht wird auf einen Device Name zugegriffen.
+Zum Beispiel: */dev/tty0*, */dev/sda0*, */dev/cdrom*
 
 ## Register Character Device
 
