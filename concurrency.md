@@ -1,4 +1,71 @@
 # Concurrency
+ 
+## Zeitsteuerung
+
+* Der Ablauf des Kernels wird über Timer Interrupts gesteuert
+* Interrupts werden in regelmäßigen Abständen durch die Systemhardware erzeugt
+* `HZ` Variable (<linux/param.h>) definiert abhängig vom System die Anzahl der Interrupts pro Sekunde (typischerweise: 100 bis 1000). Granularität: 1-10ms
+* Bei jedem Timer Interrupt wird die `jiffie` Variable um eins erhöht
+
+```
+T = jiffies + n * HZ
+```
+
+Im Kernel greifen 2 Konzepte zur verzögerten Task Bearbeitung
+* Tasklets
+* Workqueues
+
+## Workqueues vs Tasklets
+
+* Tasklets sind atomar und müssen am "Stück" abgearbeitet werden ohne unterbrochen zu werden
+* Workqueues können unterbrochen werden und "schlafen" gelegt werden
+* Workqueues werden als Kernel Thread realisiert. Funktionen werden zum abarbeiten in die Queue eingefügt und wenn diese leer ist wird der Thread schlaffen gelegt
+* Tasklets werden bevorzugt ausgeführt und haben so eine geringere Latenz
+* Workqueues sind nicht atomar und haben eine höhere Latenz. Das heißt sie werden potentiell später/seltener ausgeführt als Tasklets
+
+```c
+
+// Einrichten der workqueue
+create_workqueue() // Pro Prozessor(kern) wird eine Workqueue gestartet
+create_singlethread_workqueue()
+
+// Initialisierung von Work für die WQ per Präprozessor Makro
+DECLARE_WORK()
+DECLARE_DELAYED_WORK()
+
+// ... und zur Laufzeit
+INIT_WORK()
+INIT_DELAYED_WORK()
+
+// Aufgabe einfügen
+queue_work()
+queue_delayed_work()
+
+// Einträge in WQ löschen. != 0: Auftrag gelöscht; == 0: Es ist noch ein Auftrag in bearbeitung
+cancel_delayed_work()
+
+// Wird aufgerufen wenn cancel_delayed_work() einen Wert von 0 zurückgibt wird der Task aus dem System entfernt
+flush_workqueue()
+
+// Entfernen der WQ
+destroy_workqueue()
+
+```
+
+
+# Absicherung von Kritschen Abschnitten
+
+## Definition
+
+Kritische Abschnitte können durch mehrere Prozesse/Threads die um den Zugriff auf ein Betriebsmittel konkurrieren (Hardware, Datenstrukturen). Dies wird auch Race Conditions genannt.
+
+Kritische Abschnitte erfolgen bspw. durch:
+* Atomare Operationen
+* Semaphore (Mutex)
+* Spinlocks
+* Interrupt Sperren
+
+Mechanismen zum Schutz Kritischer Abschnitte müssen so implementiert werden, dass keine Deadlocks entstehen, da das System ansonsten zum stehen kommt.
 
 ## Empfehlungen
 
@@ -69,3 +136,57 @@ Damit mehrere Threads/Prozesse sich synchronisieren können gibt es Completion O
 * wait_for_completion_interruptible_timeout()
 
 ## Spinlocks
+
+Spinlocks schützen kritische Abschnittle in allen Kontexten, auch dort wo warten nicht erlaubt ist z.B.: Interrupt Kontext.  
+Wenn ein Prozess/Thread wartet das ein anderer Prozess/Thread den kritischen Abschnitt verlässt, wird der Zustand des ersteren als Spinning bezeichnet.
+
+Spinlocks ermöglichen eine einheitliche Schnittstelle für Ein- und Mehrprozessorsysteme. So ist es nicht nötig extra für Einprozessorsysteme eine Implementierung mit Sempahores/Mutexes vor zu nehemen.
+
+* Einprozessormaschine => Interruptsperre
+* Mehrprozessormaschine => Spinlocks
+
+Es gibt 3 Typen von Spinlocks:
+* Interrupt und "normale" Spinlocks
+* Lese/Schreib Spinlocks
+* Sequencelocks
+
+Spinlocks warten aktiv im unteschied zu Semaphoren/Mutex. Semaphore werden unterbrochen und es wird ihnen die Rechenzeit entzogen. Passiert das häufig, häuft sich ein gewisser Overhead an der zu langsameren Ausführung führt. Durch das aktive warten von Spinlocks werden seltener Kontextwechsel vollzogen, jedoch wird auch mehr Prozessorzeit durch das aktive warten verbraucht.  
+Spinlocks lohnen sich dann, wenn mehr oder gleich viele Prozessor(kerne) zur Verfügung stehen als es konkurrierende Prozesse/Threads gibt.  
+Gibt es mehr Threads als Prozessorkerne werden wieder Kontextwechsel vollzogen und es ensteht wieder Overhead, sodass sich die zusätzliche Prozessorzeit des aktiven wartens nicht mehr lohnt.
+
+
+| Verfahren | Vorteil | Nachteil |
+|    :-:    |   :-:   |    :-:   |
+| Semaphore/Mutext | Thread kann suspended werden | Overhead durch Kontextwechsel |
+| Spinlock  | Keine Kontextwechsel | Auf dem Thread wird aktiv gewartet (spinning) |
+
+
+### Anwendung von Spinlocks
+
+```c
+#include <linux/asm(-generic)/spinlock.h>
+
+// Definition eines Spinlock Objekts per Makro
+static DEFINE_SPINLOCK(<NAME>) // ab Kernel Version 2.6.39 verfügbar
+
+// Alternative Initialiserugn des Spinlock Objekts
+spin_lock_init()
+
+
+spin_lock_irqsave(spinlock_t *, unsigned long)
+
+spin_lock_irqrestore()
+
+// Sperrt SoftIRQs (Software Interrupts) (Timer, Tasklets) aber keine Hardware IRQs (Interrupts)
+spin_lock_bh()
+
+spin_unlock_bh()
+
+// "Normaler" Spinlock.
+// Falls ein Thread im Besitz des Locks ist würde die ISR (Interrupt Service Routine) aktiv
+// und auf Freigabe des anderen Threads "warten" (spinning).
+// ISR ist nicht unterbrechbar
+spin_lock()
+
+spin_unlock()
+```
