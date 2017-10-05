@@ -157,7 +157,7 @@ Gibt es mehr Threads als Prozessorkerne werden wieder Kontextwechsel vollzogen u
 
 | Verfahren | Vorteil | Nachteil |
 |    :-:    |   :-:   |    :-:   |
-| Semaphore/Mutext | Thread kann suspended werden | Overhead durch Kontextwechsel |
+| Semaphore/Mutex | Thread kann suspended werden | Overhead durch Kontextwechsel |
 | Spinlock  | Keine Kontextwechsel | Auf dem Thread wird aktiv gewartet (spinning) |
 
 
